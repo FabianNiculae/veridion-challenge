@@ -257,6 +257,7 @@ def fetch_website_content(url: str, max_chars: int = 3000) -> str:
             url, headers=headers, timeout=10, allow_redirects=True
         )
         response.raise_for_status()
+        #parse raw HTML into a navigable tree
 
         soup = BeautifulSoup(response.text, 'html.parser')
 
@@ -486,6 +487,7 @@ def extract_domains_from_text(text: str) -> set:
 
 def safe_get_url(row: Any, key: str) -> str:
     """Safely extract URL from row, handling NaN values."""
+    #from the urls from csv
     val = row.get(key, '')
     if pd.isna(val):
         return ''
@@ -496,7 +498,7 @@ def get_domain_from_urls(urls_dict: dict) -> str:
     """
     Extract domain from URLs dictionary with smart fallback logic.
     Wrapper function that prefers website_domain if available, otherwise uses
-    extract_domain_from_url() to parse website_url.
+    extract_domain_from_url() to parse website_url from the urls from csv.
 
     Args:
         urls_dict: Dictionary with 'website_domain' and/or 'website_url' keys
@@ -600,6 +602,11 @@ def extract_structured_info(
         company_name: str, web_results: str, existing_urls: dict,
         other_company_name: str = '') -> str:
     """Extract structured company information from web results and existing CSV data."""
+    # The authoritative domain from CSV fields (website_domain or derived from website_url).
+    # Up to two social URLs (LinkedIn/Facebook/Twitter) if present.
+    # Up to two “found domains” extracted from the web results (plus the main domain).
+    # A note if the web results mention the other company’s name (cross-mention).
+    # A brief sentence if parent/subsidiary/group relationships are detected in the web text.
     # Start with existing data from CSV
     info_parts = []
 
@@ -713,6 +720,7 @@ Output ONLY this JSON:
 
 def get_core_name(name: str) -> str:
     """Extract core company name without legal suffixes."""
+    #  For Rule 3: If core names are similar (after stripping legal suffixes) 
     name_upper = name.upper()
     # Remove common legal terms
     legal_terms = [
@@ -921,8 +929,9 @@ def main() -> None:
 
             # STRATEGY:
             # 1. For CANDIDATE: Fetch actual website (we have URL from
-            #    CSV) + DDG search as backup
-            # 2. For INPUT: DDG search (we don't have website URL)
+            #    CSV) + DDG search
+            # 2. For INPUT: DDG search (we don't have website URL) so 
+            # we only search based on the name using search_company_info function
 
             print("  Searching INPUT company...")
             input_web_results = search_company_info(input_name)
@@ -965,14 +974,16 @@ def main() -> None:
             # Build candidate URLs using helper function
             candidate_urls = build_candidate_urls_dict(r)
 
-            # Compute domain overlap using helper function
+            # Compute domain overlap using helper function to
+            # for rule 2
             domain_overlap = compute_domain_overlap(
                 input_web_results,
                 candidate_web_results,
                 candidate_urls
             )
 
-            # Check for cross-mentions
+            # Check for cross-mentions based on the candidate first 15 chars
+            # in the input web results for rule 1
             input_mentions_candidate = (
                 candidate_name.lower().replace('.', '')[:15]
                 in input_web_results.lower()
