@@ -129,7 +129,7 @@ def normalize_text(value: Optional[str]) -> str:
 def split_names(value: Optional[str]) -> list[str]:
     """Split multi-name cells using '|' as separator.
     Keep non-empty, stripped unique order-preserving
-    Useful for candidates legal names column and locations column
+    Useful for candidates legal names column column
     """
     if value is None or (isinstance(value, float) and np.isnan(value)):
         return []
